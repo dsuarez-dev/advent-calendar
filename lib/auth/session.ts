@@ -1,7 +1,9 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { EncryptJWT, jwtDecrypt, type JWTPayload } from "jose";
 import { cookies } from "next/headers";
 import { GOOGLE_ISSUER } from "./google.mts";
+import { isActiveSession, registerSession, revokeSession } from "./session-store.mts";
 import { authSettings } from "./settings";
 
 const SESSION_COOKIE = "__Host-adviento-sesion";
@@ -10,9 +12,13 @@ export const FLOW_TTL = 10 * 60;
 const SESSION_TTL = 10 * 60;
 export const cookieOptions = { httpOnly: true, secure: true, sameSite: "lax", path: "/" } as const;
 
-export async function seal(payload: JWTPayload, audience: "oidc" | "session", ttl: number) {
+export async function seal(
+  payload: JWTPayload,
+  audience: "oidc" | "session",
+  ttl: number,
+  issuedAt = Math.floor(Date.now() / 1000),
+) {
   const { clientId, origin, sessionKey } = authSettings();
-  const issuedAt = Math.floor(Date.now() / 1000);
   return new EncryptJWT(payload)
     .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setIssuer(GOOGLE_ISSUER)
@@ -40,22 +46,37 @@ export async function unseal(value: string | undefined, audience: "oidc" | "sess
   }
 }
 
-export async function readSession() {
+export async function readSessionCookie() {
   const store = await cookies();
   const session = await unseal(store.get(SESSION_COOKIE)?.value, "session");
-  if (typeof session?.sub === "string" && typeof session.email === "string") {
-    return { subject: session.sub, email: session.email };
+  if (typeof session?.jti === "string" && typeof session.sub === "string" &&
+      typeof session.email === "string" && typeof session.exp === "number") {
+    return { id: session.jti, subject: session.sub, email: session.email, expiresAt: session.exp };
+  }
+}
+
+export async function readSession() {
+  const session = await readSessionCookie();
+  if (!session) return;
+  if (await isActiveSession(authSettings().redis, session.id) && Date.now() < session.expiresAt * 1000) {
+    return session;
   }
 }
 
 export async function startSession(subject: string, email: string) {
   const store = await cookies();
-  const value = await seal({ sub: subject, email }, "session", SESSION_TTL);
-  store.set(SESSION_COOKIE, value, { ...cookieOptions, maxAge: SESSION_TTL });
+  const id = randomUUID();
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const expiresAt = issuedAt + SESSION_TTL;
+  const value = await seal({ sub: subject, email, jti: id }, "session", SESSION_TTL, issuedAt);
+  await registerSession(authSettings().redis, id, expiresAt);
+  store.set(SESSION_COOKIE, value, { ...cookieOptions, expires: new Date(expiresAt * 1000) });
 }
 
 export async function clearSession() {
   const store = await cookies();
+  const session = await readSessionCookie();
+  if (session) await revokeSession(authSettings().redis, session.id);
   store.set(SESSION_COOKIE, "", { ...cookieOptions, maxAge: 0 });
   store.set(FLOW_COOKIE, "", { ...cookieOptions, maxAge: 0 });
 }

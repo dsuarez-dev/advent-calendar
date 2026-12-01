@@ -35,7 +35,12 @@ export async function getCalendarForRequest(next: string) {
     redirect(accessPath(next, "no-disponible"));
   }
 
-  const session = await readSession();
+  let session;
+  try {
+    session = await readSession();
+  } catch {
+    redirect(accessPath(next, "no-disponible"));
+  }
   if (!session) redirect(accessPath(next));
 
   let calendar;

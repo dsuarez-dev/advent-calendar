@@ -43,18 +43,22 @@ export default async function Home({ searchParams }: HomeProps) {
           </aside>
         )}
         <ul className="tiles">
-          {days.map(({ day, isUnlocked }) => (
-            <li key={day}>
-              <a
-                id={`tarjeta-${day}`}
-                className={isUnlocked ? "tile tile-open" : "tile"}
-                href={isUnlocked ? `/tarjetas/${day}` : `/?tarjeta=${day}#aviso-tarjeta`}
-              >
-                <span className="tile-number">{day}</span>
-                <span className="tile-status">{isUnlocked ? "Disponible" : "Bloqueada"}</span>
-              </a>
-            </li>
-          ))}
+          {days.map(({ day, isUnlocked }) => {
+            const status = isUnlocked ? "Disponible" : "Bloqueada";
+            return (
+              <li key={day}>
+                <a
+                  id={`tarjeta-${day}`}
+                  className={isUnlocked ? "tile tile-open" : "tile"}
+                  href={isUnlocked ? `/tarjetas/${day}` : `/?tarjeta=${day}#aviso-tarjeta`}
+                  aria-label={`Tarjeta ${day}, ${status.toLowerCase()}`}
+                >
+                  <span className="tile-number">{day}</span>
+                  <span className="tile-status">{status}</span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </main>

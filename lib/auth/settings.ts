@@ -15,15 +15,18 @@ function httpsUrl(value: string) {
 
 export function authSettings() {
   const { ADVENT_AUTH_ORIGIN, ADVENT_AUTH_CLIENT_ID,
-    ADVENT_AUTH_CLIENT_SECRET, ADVENT_AUTH_SESSION_KEY } = process.env;
+    ADVENT_AUTH_CLIENT_SECRET, ADVENT_AUTH_SESSION_KEY,
+    UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN } = process.env;
 
   if (!ADVENT_AUTH_ORIGIN || !ADVENT_AUTH_CLIENT_ID ||
-      !ADVENT_AUTH_CLIENT_SECRET || !ADVENT_AUTH_SESSION_KEY) {
+      !ADVENT_AUTH_CLIENT_SECRET || !ADVENT_AUTH_SESSION_KEY ||
+      !UPSTASH_REDIS_REST_URL || !UPSTASH_REDIS_REST_TOKEN?.trim()) {
     throw new Error("Falta configuración de inicio de sesión.");
   }
   const originUrl = httpsUrl(ADVENT_AUTH_ORIGIN);
+  const redisUrl = httpsUrl(UPSTASH_REDIS_REST_URL);
   const sessionKey = Buffer.from(ADVENT_AUTH_SESSION_KEY, "base64url");
-  if (originUrl.pathname !== "/" || sessionKey.length !== 32 ||
+  if (originUrl.pathname !== "/" || redisUrl.pathname !== "/" || sessionKey.length !== 32 ||
       sessionKey.toString("base64url") !== ADVENT_AUTH_SESSION_KEY) {
     throw new Error("La configuración de inicio de sesión no es válida.");
   }
@@ -34,5 +37,6 @@ export function authSettings() {
     clientSecret: ADVENT_AUTH_CLIENT_SECRET,
     sessionKey,
     callback: new URL("/auth/retorno", originUrl),
+    redis: { url: redisUrl, token: UPSTASH_REDIS_REST_TOKEN.trim() },
   };
 }

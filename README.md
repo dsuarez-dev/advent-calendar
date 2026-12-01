@@ -36,10 +36,13 @@ El botón **Iniciar sesión con Google** abre el selector de cuentas. La aplicac
 1. En Google Auth Platform, configura la pantalla de consentimiento y crea un cliente OAuth del tipo **Aplicación web**. Si vas a invitar a cuentas Gmail personales, elige una audiencia **Externa**. [Configuración del cliente OAuth de Google](https://developers.google.com/identity/protocols/oauth2/web-server#creatingcred) · [Audiencia de la aplicación](https://support.google.com/cloud/answer/15549945)
 2. En **URI de redireccionamiento autorizados**, añade `https://localhost:3000/auth/retorno` para desarrollo. En Vercel usa el origen HTTPS del despliegue seguido de `/auth/retorno`. Guarda ese origen, sin la ruta, en `ADVENT_AUTH_ORIGIN`.
 3. Copia [`.env.example`](.env.example) a `.env.local` y rellena `ADVENT_AUTH_CLIENT_ID` y `ADVENT_AUTH_CLIENT_SECRET` con los datos del cliente de Google. Genera `ADVENT_AUTH_SESSION_KEY` con `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Usa credenciales y clave de sesión distintas en cada entorno.
-4. Añade a `invitedEmails` de `calendars.local.json` los correos exactos de las cuentas invitadas. En Vercel la lista forma parte de `ADVENT_CALENDARS_JSON`. Si el catálogo contiene más de un calendario, selecciona el de la PoC con `ADVENT_CALENDAR_ID`.
-5. Prueba con una cuenta invitada y otra sin invitación. Abre primero una ruta como `/tarjetas/1` para verificar el retorno. Retira un correo de la lista y vuelve al tablero con la misma sesión para comprobar la denegación.
+4. En la consola de Upstash, crea una base **Redis** con el plan **Free**. En sus credenciales **REST API**, copia la URL y el token con permiso de escritura. Añade `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` a tu `.env.local` sin sustituir sus variables existentes. Si vas a desplegar en Vercel, configura allí las mismas variables de servidor o conecta la integración de Upstash y comprueba que las ha añadido. Redespliega para aplicar el cambio. [Configuración de Upstash](https://upstash.com/docs/redis/quickstarts/vercel-functions-app-router) · [Integración con Vercel](https://upstash.com/docs/redis/howto/vercelintegration)
+5. Añade a `invitedEmails` de `calendars.local.json` los correos exactos de las cuentas invitadas. En Vercel la lista forma parte de `ADVENT_CALENDARS_JSON`. Si el catálogo contiene más de un calendario, selecciona el de la PoC con `ADVENT_CALENDAR_ID`.
+6. Reinicia `npm run dev` y abre [el calendario local](https://localhost:3000). Usa la URL exacta registrada en Google.
 
-La sesión de la aplicación caduca a los diez minutos desde el inicio de sesión. La navegación no amplía ese plazo. Su cookie cifrada contiene el identificador de la cuenta de Google y el correo verificado, con el cliente de Google y el entorno asociados a la sesión. El cierre de sesión elimina la cookie de este navegador. La sesión de Google se gestiona por separado. La aplicación comprueba la invitación en cada petición protegida y devuelve un aviso genérico si el correo no figura en el calendario solicitado.
+La sesión de la aplicación caduca a los diez minutos desde el inicio de sesión. La navegación no amplía ese plazo. La cookie cifrada contiene la identidad de Google y un identificador aleatorio de sesión. Redis solo conserva una marca por identificador con la misma caducidad. Al cerrar sesión, el servidor elimina la marca y borra la cookie. La sesión de Google se gestiona por separado.
+
+La aplicación comprueba en cada petición protegida la marca en Redis y la invitación al calendario. Si Redis está inaccesible, el acceso queda bloqueado hasta que se recupere el servicio. Si falla la revocación al cerrar sesión, la app avisa y permite reintentar. Las cookies emitidas antes de activar Redis requieren volver a iniciar sesión.
 
 Para dar o retirar acceso, añade o elimina el correo en `invitedEmails`. Si usas `calendars.local.json`, el cambio se aplica en la siguiente petición. Si usas una variable de entorno, actualízala y aplica el cambio reiniciando el servidor local o desplegando de nuevo en Vercel. La siguiente petición al despliegue actualizado comprueba la lista nueva incluso con una sesión vigente.
 
@@ -56,3 +59,13 @@ npm test
 ```
 
 El primer comando comprueba el ejemplo. El segundo comprueba la configuración privada disponible en el entorno o en el archivo local.
+
+## Verificar el acceso y el tablero
+
+Ejecuta `npm run test:integration` para compilar y probar las rutas protegidas con un almacén Redis simulado y sesiones ficticias. La prueba comprueba la lista de 24 tarjetas, los estados accesibles, el orden al recargar, el cambio de nombre, la caducidad y la revocación por cierre o por retirada de la invitación.
+
+Para comprobar Google y Upstash reales en el navegador:
+
+1. Abre `https://localhost:3000/tarjetas/1` en una ventana privada e inicia sesión con una cuenta invitada. Comprueba que vuelves a la tarjeta o a su aviso si aún está bloqueada. Repite con una cuenta que pueda autenticarse en Google y cuyo correo no figure en `invitedEmails`. Debe recibir el aviso de acceso denegado.
+2. Con la cuenta invitada, cambia solo `name` en `calendars.local.json` y recarga el tablero. Comprueba el nombre nuevo, el mismo orden y que una tarjeta disponible sigue mostrando el mismo premio. Usa Tab y Enter para recorrer las tarjetas y prueba el tablero en una ventana estrecha.
+3. Pulsa **Cerrar sesión** y vuelve a abrir la ruta de una tarjeta. Debe pedirte que inicies sesión. Vuelve a entrar, retira temporalmente tu correo de `invitedEmails` y recarga para comprobar que la sesión vigente ya no da acceso. Restaura el correo al terminar. Si la lista se sirve desde `ADVENT_CALENDARS_JSON`, reinicia el servidor o redespliega después de cambiarla.

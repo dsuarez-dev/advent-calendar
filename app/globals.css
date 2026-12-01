@@ -28,6 +28,7 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 .masthead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -71,6 +72,7 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 }
 
 .hero h1 { font-size: clamp(2.35rem, 5.4vw, 4.5rem); letter-spacing: -.045em; line-height: 1.02; }
+.hero h1 { overflow-wrap: anywhere; }
 
 .board { padding-block: 1.7rem 3rem; }
 .board h2 { font-size: 1.65rem; line-height: 1.18; margin-bottom: .85rem; }
@@ -141,4 +143,8 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
   .calendar, .standalone { width: calc(100% - 1.5rem); }
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tile { min-height: 4.5rem; }
+}
+
+@media (max-width: 350px) {
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

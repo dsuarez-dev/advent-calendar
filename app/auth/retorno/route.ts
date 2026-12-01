@@ -4,6 +4,7 @@ import { accessPath, returnPath } from "../../../lib/auth/destinations.mts";
 import { googleIdentity } from "../../../lib/auth/google.mts";
 import { authRedirect, discoverGoogle } from "../../../lib/auth/oidc";
 import { cookieOptions, FLOW_COOKIE, startSession, unseal } from "../../../lib/auth/session";
+import { SessionStoreError } from "../../../lib/auth/session-store.mts";
 import { authSettings } from "../../../lib/auth/settings";
 
 export async function GET(request: Request) {
@@ -47,6 +48,9 @@ export async function GET(request: Request) {
     await startSession(identity.subject, identity.email);
     return authRedirect(next, settings.origin);
   } catch (error) {
+    if (error instanceof SessionStoreError) {
+      return authRedirect(accessPath(next, "no-disponible"), settings.origin);
+    }
     const cancelled = error instanceof AuthorizationResponseError && error.error === "access_denied";
     return authRedirect(accessPath(next, cancelled ? "cancelado" : "error"), settings.origin);
   }

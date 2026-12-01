@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { returnPath } from "../../lib/auth/destinations.mts";
-import { readSession } from "../../lib/auth/session";
+import { readSessionCookie } from "../../lib/auth/session";
 import { authSettings } from "../../lib/auth/settings";
 import { SignOut } from "./sign-out";
 
@@ -17,7 +17,7 @@ export default async function AccessPage({
   } catch {
     available = false;
   }
-  const session = available ? await readSession() : undefined;
+  const session = available ? await readSessionCookie() : undefined;
 
   return (
     <main className="standalone auth-screen">
@@ -31,6 +31,9 @@ export default async function AccessPage({
       )}
       {available && aviso === "error" && (
         <p role="status">No se pudo completar el inicio de sesión. Vuelve a intentarlo.</p>
+      )}
+      {aviso === "cierre-error" && (
+        <p role="status">No se pudo confirmar el cierre de sesión. Vuelve a intentarlo.</p>
       )}
       {available && (
         <form action={`/auth/iniciar?${new URLSearchParams({ volver: next })}`} method="post">
