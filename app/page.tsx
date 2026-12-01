@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
-import { getDemoCalendar } from "../lib/calendar/demo";
+import { isCardDay } from "../lib/auth/destinations.mts";
+import { getCalendarForRequest } from "../lib/calendar/access";
+import { SignOut } from "./acceso/sign-out";
 
 const openingDate = new Intl.DateTimeFormat("es-ES", {
   timeZone: "UTC",
@@ -13,18 +15,10 @@ type HomeProps = {
 };
 
 export default async function Home({ searchParams }: HomeProps) {
-  const demo = getDemoCalendar();
-  if (!demo) {
-    return (
-      <main className="standalone">
-        <h1>Calendario de Adviento</h1>
-        <p>El acceso por invitación estará disponible cuando se active el inicio de sesión.</p>
-      </main>
-    );
-  }
-
-  const { calendar, days } = demo;
   const { tarjeta } = await searchParams;
+  const { calendar, days, isDemo } = await getCalendarForRequest(
+    isCardDay(tarjeta) ? `/?tarjeta=${tarjeta}` : "/",
+  );
   const linkedCard = days.find(({ day }) => String(day) === tarjeta);
   if (linkedCard?.isUnlocked) redirect(`/tarjetas/${linkedCard.day}`);
 
@@ -32,6 +26,7 @@ export default async function Home({ searchParams }: HomeProps) {
     <main className="calendar">
       <header className="masthead">
         <span className="brand">Adviento</span>
+        {!isDemo && <SignOut />}
       </header>
 
       <section className="hero" aria-labelledby="calendar-name">

@@ -26,8 +26,42 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .standalone { padding-block: 4rem; }
 .standalone h1 { font-size: clamp(2.2rem, 6vw, 4rem); margin-bottom: 1rem; }
 
-.masthead { padding-block: 1.25rem; }
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
 .brand { display: block; font: 1.3rem Georgia, serif; }
+
+.auth-screen { display: grid; justify-items: start; gap: 1rem; }
+.auth-screen h1 { margin-bottom: 0; }
+.auth-screen p { max-width: 46ch; }
+.auth-button {
+  padding: .65rem .95rem;
+  border: 1px solid var(--green);
+  border-radius: .45rem;
+  background: var(--green);
+  color: #fffaf0;
+  font: inherit;
+  cursor: pointer;
+}
+.auth-button-secondary { background: transparent; color: var(--green); }
+.auth-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.google-sign-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-color: #747775;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f1f1f;
+  font: 500 14px / 20px "Google Sans", Arial, sans-serif;
+}
+.google-sign-in:hover { background: #f8fafd; }
 
 .hero {
   background: radial-gradient(ellipse at 75% -35%, #477361, transparent 70%), var(--green);

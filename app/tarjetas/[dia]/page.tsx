@@ -1,16 +1,14 @@
 import { notFound, redirect } from "next/navigation";
-import { getDemoCalendar } from "../../../lib/calendar/demo";
+import { getCalendarForRequest } from "../../../lib/calendar/access";
 
 export default async function CardDetail({ params }: { params: Promise<{ dia: string }> }) {
-  const demo = getDemoCalendar();
-  if (!demo) notFound();
-
   const { dia } = await params;
-  const card = demo.days.find(({ day }) => String(day) === dia);
+  const { calendar, days } = await getCalendarForRequest(`/tarjetas/${dia}`);
+  const card = days.find(({ day }) => String(day) === dia);
   if (!card) notFound();
   if (!card.isUnlocked) redirect(`/?tarjeta=${card.day}#aviso-tarjeta`);
 
-  const prize = demo.calendar.prizes.find(({ day }) => day === card.day);
+  const prize = calendar.prizes.find(({ day }) => day === card.day);
   if (!prize) notFound();
 
   return (
