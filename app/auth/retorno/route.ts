@@ -6,12 +6,14 @@ import { authRedirect, discoverGoogle } from "../../../lib/auth/oidc";
 import { cookieOptions, FLOW_COOKIE, startSession, unseal } from "../../../lib/auth/session";
 import { SessionStoreError } from "../../../lib/auth/session-store.mts";
 import { authSettings } from "../../../lib/auth/settings";
+import { reportFailure } from "../../../lib/diagnostics";
 
 export async function GET(request: Request) {
   let settings;
   try {
     settings = authSettings();
   } catch {
+    reportFailure("auth-settings");
     return new Response(null, {
       status: 303,
       headers: { Location: accessPath("/", "no-disponible"), "Cache-Control": "no-store" },
@@ -49,9 +51,11 @@ export async function GET(request: Request) {
     return authRedirect(next, settings.origin);
   } catch (error) {
     if (error instanceof SessionStoreError) {
+      reportFailure("session-write");
       return authRedirect(accessPath(next, "no-disponible"), settings.origin);
     }
     const cancelled = error instanceof AuthorizationResponseError && error.error === "access_denied";
+    if (!cancelled) reportFailure("oidc-return");
     return authRedirect(accessPath(next, cancelled ? "cancelado" : "error"), settings.origin);
   }
 }

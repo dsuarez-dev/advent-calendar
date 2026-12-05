@@ -1,0 +1,36 @@
+[
+  {
+    "id": "invierno-demo",
+    "name": "Diciembre en el refugio",
+    "year": 2026,
+    "invitedEmails": [
+      "refugio@example.com"
+    ],
+    "prizes": [
+      {"day":1,"title":"Postal de montaña","description":"Una postal con un paisaje de invierno para enviar desde el refugio."},
+      {"day":2,"title":"Tostadas con miel","description":"Plan ficticio del refugio para el día 2."},
+      {"day":3,"title":"Paseo por el pinar","description":"Plan ficticio del refugio para el día 3."},
+      {"day":4,"title":"Cuento de invierno","description":"Plan ficticio del refugio para el día 4."},
+      {"day":5,"title":"Una taza de té","description":"Plan ficticio del refugio para el día 5."},
+      {"day":6,"title":"Copos de papel","description":"Plan ficticio del refugio para el día 6."},
+      {"day":7,"title":"Partida de cartas","description":"Plan ficticio del refugio para el día 7."},
+      {"day":8,"title":"Sopa compartida","description":"Plan ficticio del refugio para el día 8."},
+      {"day":9,"title":"Mapa de estrellas","description":"Plan ficticio del refugio para el día 9."},
+      {"day":10,"title":"Música junto al fuego","description":"Plan ficticio del refugio para el día 10."},
+      {"day":11,"title":"Cuaderno de viaje","description":"Plan ficticio del refugio para el día 11."},
+      {"day":12,"title":"Piedras pintadas","description":"Plan ficticio del refugio para el día 12."},
+      {"day":13,"title":"Merienda de refugio","description":"Plan ficticio del refugio para el día 13."},
+      {"day":14,"title":"Puzle de la tarde","description":"Plan ficticio del refugio para el día 14."},
+      {"day":15,"title":"Paseo del amanecer","description":"Plan ficticio del refugio para el día 15."},
+      {"day":16,"title":"Un cuento a medias","description":"Plan ficticio del refugio para el día 16."},
+      {"day":17,"title":"Lámpara de papel","description":"Plan ficticio del refugio para el día 17."},
+      {"day":18,"title":"Caramelos de miel","description":"Plan ficticio del refugio para el día 18."},
+      {"day":19,"title":"Bufanda prestada","description":"Plan ficticio del refugio para el día 19."},
+      {"day":20,"title":"Cena entre amigos","description":"Plan ficticio del refugio para el día 20."},
+      {"day":21,"title":"Caminata sobre hielo","description":"Plan ficticio del refugio para el día 21."},
+      {"day":22,"title":"Juegos de sombras","description":"Plan ficticio del refugio para el día 22."},
+      {"day":23,"title":"Una carta de fin de año","description":"Plan ficticio del refugio para el día 23."},
+      {"day":24,"title":"Brindis en el refugio","description":"Plan ficticio del refugio para el día 24."}
+    ]
+  }
+]

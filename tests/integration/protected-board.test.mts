@@ -9,7 +9,7 @@ import next from "next";
 import { GOOGLE_ISSUER } from "../../lib/auth/google.mts";
 import { parseCalendarConfig } from "../../lib/calendar/config.mts";
 
-test("tablero y premios privados, invitaciones, revocación y apertura a medianoche", async (t) => {
+test("tablero y premios privados, revocación, apertura a medianoche y aislamiento entre calendarios", async (t) => {
   const [sample] = parseCalendarConfig(readFileSync("calendars.example.json", "utf8"));
   const invited = "invitada@gmail.com";
   const firstPrize = {
@@ -22,6 +22,16 @@ test("tablero y premios privados, invitaciones, revocación y apertura a mediano
   const calendar = {
     ...sample, year: 2000, name: "Calendario privado de prueba", invitedEmails: [invited],
     prizes: [firstPrize, ...sample.prizes.slice(1)],
+  };
+  const [sampleSecond] = parseCalendarConfig(readFileSync("fixtures/calendars.second.example.json", "utf8"));
+  const otherInvite = "refugio@gmail.com";
+  const otherPrize = {
+    ...sampleSecond.prizes[0],
+    image: { file: firstPrize.image.file, alt: "Postal de otro calendario" },
+  };
+  const other = {
+    ...sampleSecond, year: calendar.year, invitedEmails: [otherInvite],
+    prizes: [otherPrize, ...sampleSecond.prizes.slice(1)],
   };
   const sessionKey = randomBytes(32);
   const clientId = "client-de-prueba";
@@ -47,13 +57,18 @@ test("tablero y premios privados, invitaciones, revocación y apertura a mediano
     "base64",
   );
   let blobReads = 0;
+  let lastBlobPath = "";
   let blobStatus = 200;
   const realFetch = globalThis.fetch;
   t.mock.method(globalThis, "fetch", async (...[input, init]: Parameters<typeof fetch>) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (url.origin === blobOrigin) {
       blobReads++;
-      assert.equal(url.pathname, `/prizes/${calendar.id}/${firstPrize.image.file}`);
+      lastBlobPath = url.pathname;
+      assert([
+        `/prizes/${calendar.id}/${firstPrize.image.file}`,
+        `/prizes/${other.id}/${otherPrize.image.file}`,
+      ].includes(url.pathname));
       assert.equal(url.searchParams.get("cache"), "0");
       assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${blobToken}`);
       return new Response(blobStatus === 200 ? imageBytes : null, { status: blobStatus });
@@ -214,4 +229,69 @@ test("tablero y premios privados, invitaciones, revocación y apertura a mediano
   assert.equal((await request(imagePath, midnightCookie)).status, 200);
   assert.equal((await request("/tarjetas/2", midnightCookie)).status, 307);
   t.mock.timers.reset();
+
+  const primaryPath = `/calendarios/${calendar.id}`;
+  const otherPath = `/calendarios/${other.id}`;
+  const primaryCookie = await sessionCookie(invited);
+  const otherCookie = await sessionCookie(otherInvite);
+  process.env.ADVENT_CALENDARS_JSON = JSON.stringify([renamed, other]);
+  process.env.ADVENT_ENABLE_TEST_CALENDARS = "true";
+  process.env.VERCEL_ENV = "preview";
+
+  const pendingRequest = redirect(await request(`${otherPath}/tarjetas/1`));
+  assert.equal(pendingRequest.pathname, "/acceso");
+  assert.equal(pendingRequest.searchParams.get("volver"), `${otherPath}/tarjetas/1`);
+
+  const primaryBoard = await (await request(primaryPath, primaryCookie)).text();
+  const otherBoard = await (await request(otherPath, otherCookie)).text();
+  assert(primaryBoard.includes(renamed.name));
+  assert(!primaryBoard.includes(other.name));
+  assert(otherBoard.includes(other.name));
+  assert(!otherBoard.includes(renamed.name));
+  assert(otherBoard.includes(`href="${otherPath}/tarjetas/1"`));
+  assert.deepEqual(orderFrom(otherBoard), orderFrom(primaryBoard));
+
+  const otherDetail = await (await request(`${otherPath}/tarjetas/1`, otherCookie)).text();
+  assert(otherDetail.includes(otherPrize.title));
+  assert(!otherDetail.includes(firstPrize.title));
+  assert(otherDetail.includes(`href="${otherPath}#tarjeta-1"`));
+  assert(otherDetail.includes(`src="${otherPath}/tarjetas/1/imagen"`));
+  assert.equal((await request(`${otherPath}/tarjetas/1/imagen`, otherCookie)).status, 200);
+  assert.equal(lastBlobPath, `/prizes/${other.id}/${otherPrize.image.file}`);
+
+  const readsBeforeDenial = blobReads;
+  for (const [path, foreignCookie] of [[primaryPath, otherCookie], [otherPath, primaryCookie]]) {
+    for (const suffix of ["", "/tarjetas/1"]) {
+      const denied = await request(path + suffix, foreignCookie);
+      assert.equal(redirect(denied).pathname, "/acceso/denegado");
+      const deniedBody = await denied.text();
+      assert(!deniedBody.includes(otherPrize.title) && !deniedBody.includes(firstPrize.title));
+      assert(!deniedBody.includes(other.name) && !deniedBody.includes(renamed.name));
+    }
+    assert.equal((await request(path + "/tarjetas/1/imagen", foreignCookie)).status, 404);
+  }
+  assert.equal(blobReads, readsBeforeDenial);
+  assert.equal(redirect(await request("/calendarios/id-inexistente", otherCookie)).pathname, "/acceso/denegado");
+  assert.equal(redirect(await request("/", otherCookie)).pathname, "/acceso/denegado");
+
+  const updatedOther = { ...other, name: "Refugio nuevo" };
+  const correctedPrize = { ...otherPrize, title: "Postal corregida" };
+  process.env.ADVENT_CALENDARS_JSON = JSON.stringify([
+    renamed, { ...updatedOther, prizes: [correctedPrize, ...other.prizes.slice(1)] },
+  ]);
+  assert((await (await request(otherPath + "/tarjetas/1", otherCookie)).text()).includes(correctedPrize.title));
+  assert((await (await request(primaryPath + "/tarjetas/1", primaryCookie)).text()).includes(firstPrize.title));
+  process.env.ADVENT_CALENDARS_JSON = JSON.stringify([renamed, updatedOther]);
+  assert((await (await request(otherPath + "/tarjetas/1", otherCookie)).text()).includes(otherPrize.title));
+  assert((await (await request(otherPath, otherCookie)).text()).includes(updatedOther.name));
+
+  process.env.ADVENT_CALENDARS_JSON = JSON.stringify([renamed, { ...other, invitedEmails: [] }]);
+  assert.equal(redirect(await request(otherPath, otherCookie)).pathname, "/acceso/denegado");
+  assert.equal((await request(otherPath + "/tarjetas/1/imagen", otherCookie)).status, 404);
+  assert.equal((await request(primaryPath, primaryCookie)).status, 200);
+
+  process.env.VERCEL_ENV = "production";
+  assert.equal(redirect(await request(primaryPath, primaryCookie)).pathname, "/acceso/denegado");
+  assert.equal((await request(primaryPath + "/tarjetas/1/imagen", primaryCookie)).status, 404);
+  assert.equal((await request("/", primaryCookie)).status, 200);
 });

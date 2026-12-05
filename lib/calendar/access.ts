@@ -8,54 +8,70 @@ import { authSettings, useDemoCalendar } from "../auth/settings";
 import { parseCalendarConfig, type Calendar } from "./config.mts";
 import { getCalendarDays } from "./days.mts";
 import { getDemoCalendar } from "./demo";
+import { reportFailure } from "../diagnostics";
 
-async function loadCalendar() {
+async function loadCalendars() {
   const source = process.env.ADVENT_CALENDARS_JSON ??
     (process.env.NODE_ENV === "development"
       ? await readFile(join(process.cwd(), "calendars.local.json"), "utf8")
       : "");
-  const calendars = parseCalendarConfig(source);
-  const id = process.env.ADVENT_CALENDAR_ID;
-  const calendar = id
-    ? calendars.find((entry) => entry.id === id)
-    : calendars.length === 1 ? calendars[0] : undefined;
-  if (!calendar) throw new Error("Falta seleccionar el calendario de la PoC.");
-  return calendar;
+  return parseCalendarConfig(source);
 }
 
 type CalendarAccess =
   | { status: "allowed"; calendar: Calendar; days: ReturnType<typeof getCalendarDays>; isDemo: boolean }
   | { status: "anonymous" | "denied" | "unavailable" };
 
-export async function getCalendarAccess(): Promise<CalendarAccess> {
+export async function getCalendarAccess(calendarId?: string): Promise<CalendarAccess> {
+  const namedRoutesEnabled = process.env.ADVENT_ENABLE_TEST_CALENDARS === "true" &&
+    process.env.VERCEL_ENV !== "production" &&
+    (process.env.NODE_ENV === "development" || process.env.VERCEL_ENV === "preview");
+  if (calendarId !== undefined && !namedRoutesEnabled) return { status: "denied" };
+
   if (useDemoCalendar()) {
+    if (calendarId !== undefined) return { status: "denied" };
     const demo = getDemoCalendar();
     return { status: "allowed", ...demo, isDemo: true };
   }
 
-  let session;
   try {
     authSettings();
+  } catch {
+    reportFailure("auth-settings");
+    return { status: "unavailable" };
+  }
+
+  let session;
+  try {
     session = await readSession();
   } catch {
+    reportFailure("session-check");
     return { status: "unavailable" };
   }
   if (!session) return { status: "anonymous" };
 
-  let calendar;
+  let calendars;
   try {
     // Relee la invitación en cada petición para que una sesión no conserve permisos revocados.
-    calendar = await loadCalendar();
+    calendars = await loadCalendars();
   } catch {
+    reportFailure("calendar-config");
     return { status: "unavailable" };
   }
-  if (!calendar.invitedEmails.includes(session.email)) return { status: "denied" };
+  const id = calendarId ?? process.env.ADVENT_CALENDAR_ID;
+  const calendar = id ? calendars.find((entry) => entry.id === id)
+    : calendars.length === 1 ? calendars[0] : undefined;
+  if (!calendar && calendarId === undefined) {
+    reportFailure("calendar-config");
+    return { status: "unavailable" };
+  }
+  if (!calendar?.invitedEmails.includes(session.email)) return { status: "denied" };
 
   return { status: "allowed", calendar, days: getCalendarDays(calendar.year, new Date()), isDemo: false };
 }
 
-export async function getCalendarForRequest(next: string) {
-  const access = await getCalendarAccess();
+export async function getCalendarForRequest(next: string, calendarId?: string) {
+  const access = await getCalendarAccess(calendarId);
   switch (access.status) {
     case "allowed":
       return access;

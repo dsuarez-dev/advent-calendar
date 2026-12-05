@@ -60,6 +60,30 @@ npm test
 
 El primer comando comprueba el ejemplo. El segundo comprueba la configuración privada disponible en el entorno o en el archivo local.
 
+### Probar dos calendarios
+
+1. Añade a la lista de tu catálogo de pruebas el objeto de [fixtures/calendars.second.example.json](fixtures/calendars.second.example.json). Conserva un `id` distinto por calendario y pon una cuenta de Google diferente en cada lista `invitedEmails`.
+2. Pon `ADVENT_ENABLE_TEST_CALENDARS=true` en `.env.local` y reinicia el servidor. En Vercel, configura la variable únicamente en **Preview** y activa la exposición de variables del sistema para que la aplicación pueda leer `VERCEL_ENV`. Si el catálogo tiene varios calendarios, `ADVENT_CALENDAR_ID` selecciona el que se muestra en `/`. [Variables del sistema de Vercel](https://vercel.com/docs/environment-variables/system-environment-variables)
+3. Abre `/calendarios/adviento-demo` y `/calendarios/invierno-demo` con las dos cuentas. Comprueba también un enlace directo como `/calendarios/invierno-demo/tarjetas/1`. Una cuenta ajena recibe el mismo aviso al consultar un calendario sin invitación o un identificador inexistente. En producción, las URL por calendario quedan deshabilitadas y la portada sirve el calendario seleccionado.
+
+### Corregir o restaurar un premio
+
+1. Guarda una copia privada del objeto del premio actual, identificado por el `id` del calendario y el `day` del premio. Para una imagen, conserva también el archivo anterior y usa un nombre nuevo para la imagen corregida.
+2. Cambia solo ese premio en el catálogo, valida el JSON y revisa el detalle con una cuenta invitada en local o en Preview. Abre el enlace y comprueba su destino, las instrucciones y la imagen. Si el catálogo de Vercel se configura mediante `ADVENT_CALENDARS_JSON`, aplica el cambio al siguiente despliegue. Para validar antes de compilar en Vercel, usa `npm run validate:calendars && npm run build` como comando de compilación con la variable definida.
+3. Si la corrección falla, sustituye solo el objeto correspondiente a ese `day` por la copia anterior. Así conservas los cambios hechos desde entonces en los demás premios, el nombre y las invitaciones. Valida de nuevo y comprueba el detalle restaurado.
+
+### Diagnosticar errores
+
+Busca el campo `event` en la terminal de desarrollo o en los registros de ejecución. Cada entrada de la aplicación lleva hora UTC y entorno. Los rechazos por falta de invitación y las tarjetas bloqueadas forman parte del flujo normal.
+
+| Evento | Qué comprobar |
+| --- | --- |
+| `auth-settings` | Origen HTTPS y variables de Google, sesión y Redis. |
+| `session-check` / `session-write` | Disponibilidad y permisos de las credenciales de Redis. |
+| `oidc-start` / `oidc-return` | Conexión con Google y URI de retorno registrada. |
+| `calendar-config` | Pasa el validador para localizar el campo inválido y comprueba que `ADVENT_CALENDAR_ID` identifica un calendario del catálogo. |
+| `image-read` / `image-missing` | Configuración, permisos y ruta exacta de la imagen en el almacenamiento privado. |
+
 ### Imágenes privadas de los premios
 
 Añade al premio esta propiedad opcional. Usa un nombre que contenga letras minúsculas, números, guiones o guiones bajos, con extensión PNG, JPG, JPEG, WebP, AVIF o GIF en minúsculas. Escribe un texto alternativo que describa la imagen.
