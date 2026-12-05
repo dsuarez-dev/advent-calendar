@@ -50,7 +50,7 @@ Para dar o retirar acceso, añade o elimina el correo en `invitedEmails`. Si usa
 
 Usa [calendars.example.json](calendars.example.json) como plantilla. Guarda el catálogo real en `calendars.local.json`, que Git ignora. Para Vercel, el nombre de la variable de servidor para el JSON es `ADVENT_CALENDARS_JSON`. El validador usa esa variable cuando está definida.
 
-La raíz del JSON es una lista de calendarios. Cada uno tiene un `id` estable, un `name` visible, un `year`, una lista `invitedEmails` y exactamente 24 `prizes`. Cada premio incluye `day`, `title` y `description`. El primer incremento admite `link`, `instructions` y `expiresOn` (en formato `AAAA-MM-DD`). El día de apertura se obtiene de `year` y `day` y se aplica a medianoche en `Europe/Madrid`.
+La raíz del JSON es una lista de calendarios. Cada uno tiene un `id` estable, un `name` visible, un `year`, una lista `invitedEmails` y exactamente 24 `prizes`. Cada premio incluye `day`, `title` y `description`. Puedes añadir `link`, `instructions` e `image`. El día de apertura se obtiene de `year` y `day` y se aplica a medianoche en `Europe/Madrid`. Una vez abierta la tarjeta, el premio sigue disponible para las personas autorizadas. Si un catálogo anterior incluye `expiresOn`, la aplicación ignora ese campo.
 
 ```bash
 npm run validate:calendars -- calendars.example.json
@@ -60,9 +60,32 @@ npm test
 
 El primer comando comprueba el ejemplo. El segundo comprueba la configuración privada disponible en el entorno o en el archivo local.
 
+### Imágenes privadas de los premios
+
+Añade al premio esta propiedad opcional. Usa un nombre que contenga letras minúsculas, números, guiones o guiones bajos, con extensión PNG, JPG, JPEG, WebP, AVIF o GIF en minúsculas. Escribe un texto alternativo que describa la imagen.
+
+```json
+{
+  "image": { "file": "premio-1.webp", "alt": "Descripción de la imagen del premio" }
+}
+```
+
+- **En desarrollo**, guarda la imagen en `prizes.local/<id-del-calendario>/premio-1.webp`. Git ignora esa carpeta.
+- **En Vercel**, crea un almacén **Blob privado** y sube la imagen con la ruta `prizes/<id-del-calendario>/premio-1.webp`. Configura `ADVENT_PRIVATE_BLOB_URL` con el origen HTTPS del almacén, sin la ruta del archivo, y `BLOB_READ_WRITE_TOKEN` como variable privada del servidor. Usa el nombre exacto de la imagen al subirla. [Vercel Blob privado](https://vercel.com/docs/vercel-blob/private-storage)
+
+Si usas la CLI de Vercel con el proyecto y el almacén vinculados, puedes indicar la ruta exacta al subir el archivo. [Comandos de Vercel Blob](https://vercel.com/docs/cli/blob#pathname)
+
+```bash
+vercel blob put ./prizes.local/adviento-demo/premio-1.webp --access private --pathname prizes/adviento-demo/premio-1.webp
+```
+
+El navegador solicita la imagen a `/tarjetas/<día>/imagen`. La aplicación comprueba la sesión, la invitación y la fecha de apertura antes de leer el archivo. Si reemplazas un archivo en Vercel, la siguiente consulta lee la versión actual. [Lecturas consistentes de Vercel Blob](https://vercel.com/changelog/vercel-blob-now-supports-consistent-reads-on-private-storage)
+
+El catálogo de ejemplo trae tres imágenes ficticias para los días 2, 12 y 24. En desarrollo, la demo usa los archivos de `fixtures/demo-prizes`. Si copias ese catálogo a `calendars.local.json` conservando su `id`, también podrás verlos al iniciar sesión.
+
 ## Verificar el acceso y el tablero
 
-Ejecuta `npm run test:integration` para compilar y probar las rutas protegidas con un almacén Redis simulado y sesiones ficticias. La prueba comprueba la lista de 24 tarjetas, los estados accesibles, el orden al recargar, el cambio de nombre, la caducidad y la revocación por cierre o por retirada de la invitación.
+Ejecuta `npm run test:integration` para compilar y probar las rutas protegidas con Redis y Blob simulados y sesiones ficticias. La prueba comprueba las 24 tarjetas, el cambio de nombre, la revocación, las imágenes privadas y la apertura a medianoche al pulsar una tarjeta desde un tablero cargado antes del cambio de día.
 
 Para comprobar Google y Upstash reales en el navegador:
 

@@ -40,12 +40,25 @@ test("rechaza calendarios incompletos, fechas de apertura manuales y datos invá
   for (const [field, data, message] of [
     ["opensOn", "2026-12-05", /campos desconocidos/],
     ["link", "javascript:void(0)", /\.link/],
-    ["expiresOn", "2027-02-29", /\.expiresOn/],
   ] as const) {
     const prizes = [{ ...valid.prizes[0], [field]: data }, ...valid.prizes.slice(1)];
     assert.throws(() => parseCalendarConfig(JSON.stringify([{ ...valid, prizes }])), message);
   }
   assert.throws(() => parseCalendarConfig('{ "privado": '), /^Error: Configuración: el JSON no es válido\.$/);
+});
+
+test("valida la imagen privada de un premio y rechaza rutas externas", () => {
+  const [calendar] = parseCalendarConfig(sample);
+  const withImage = (image: unknown) => JSON.stringify([{
+    ...calendar, prizes: [{ ...calendar.prizes[0], image }, ...calendar.prizes.slice(1)],
+  }]);
+
+  const image = { file: "premio-1.webp", alt: "Ilustración del premio" };
+  assert.deepEqual(parseCalendarConfig(withImage(image))[0].prizes[0].image, image);
+  for (const file of ["../premio.png", "dias/premio.jpg", "https://example.com/p.png", "premio.svg", "premio.png?x=1"]) {
+    assert.throws(() => parseCalendarConfig(withImage({ ...image, file })), /\.image\.file/);
+  }
+  assert.throws(() => parseCalendarConfig(withImage({ ...image, alt: " " })), /\.image\.alt/);
 });
 
 test("mantiene un orden mezclado y abre exactamente una tarjeta en cada medianoche de Madrid", () => {

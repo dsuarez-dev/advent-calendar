@@ -1,4 +1,10 @@
 import { FIRST_DAY, LAST_DAY } from "./days.mts";
+import { prizeImageContentType } from "./image-format.mts";
+
+type PrizeImage = {
+  file: string;
+  alt: string;
+};
 
 export type Prize = {
   day: number;
@@ -6,7 +12,7 @@ export type Prize = {
   description: string;
   link?: string;
   instructions?: string;
-  expiresOn?: string;
+  image?: PrizeImage;
 };
 
 export type Calendar = {
@@ -55,7 +61,8 @@ function unique<T>(values: readonly T[], path: string) {
 }
 
 function parsePrize(input: unknown, path: string): Prize {
-  const value = record(input, path, ["day", "title", "description", "link", "instructions", "expiresOn"]);
+  // Se admite expiresOn al leer catálogos anteriores y se descarta al construir el premio.
+  const value = record(input, path, ["day", "title", "description", "link", "instructions", "expiresOn", "image"]);
   const prize: Prize = {
     day: integer(value.day, FIRST_DAY, LAST_DAY, `${path}.day`),
     title: requiredText(value.title, `${path}.title`),
@@ -75,14 +82,14 @@ function parsePrize(input: unknown, path: string): Prize {
     prize.instructions = requiredText(value.instructions, `${path}.instructions`);
   }
 
-  if (value.expiresOn !== undefined) {
-    const date = requiredText(value.expiresOn, `${path}.expiresOn`);
-    const utcDate = new Date(`${date}T00:00:00Z`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(utcDate.getTime()) ||
-        utcDate.toISOString().slice(0, 10) !== date) {
-      invalid(`${path}.expiresOn`, "debe ser una fecha válida con formato AAAA-MM-DD");
+  if (value.image !== undefined) {
+    const imagePath = `${path}.image`;
+    const image = record(value.image, imagePath, ["file", "alt"]);
+    const file = requiredText(image.file, `${imagePath}.file`);
+    if (!prizeImageContentType(file)) {
+      invalid(`${imagePath}.file`, "debe ser un nombre de archivo PNG, JPEG, WebP, AVIF o GIF sin directorios");
     }
-    prize.expiresOn = date;
+    prize.image = { file, alt: requiredText(image.alt, `${imagePath}.alt`) };
   }
 
   return prize;

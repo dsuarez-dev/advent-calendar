@@ -15,6 +15,15 @@ const madridDate = new Intl.DateTimeFormat("en", {
   day: "2-digit",
 });
 
+const spanishDate = new Intl.DateTimeFormat("es-ES", {
+  timeZone: "UTC",
+  dateStyle: "long",
+});
+
+export function formatCalendarDate(isoDate: string) {
+  return spanishDate.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
 export function getCalendarDays(year: number, now: Date) {
   const { year: currentYear, month, day } = Object.fromEntries(
     madridDate.formatToParts(now).map(({ type, value }) => [type, value]),

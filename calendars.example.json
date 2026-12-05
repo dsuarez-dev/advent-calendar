@@ -1,34 +1,156 @@
 [
   {
     "id": "adviento-demo",
-    "name": "Calendario de Adviento",
+    "name": "Diciembre, día a día",
     "year": 2026,
     "invitedEmails": ["invitado@example.com"],
     "prizes": [
-      { "day": 1, "title": "Premio 1", "description": "Contenido ficticio para el día 1." },
-      { "day": 2, "title": "Premio 2", "description": "Contenido ficticio para el día 2." },
-      { "day": 3, "title": "Premio 3", "description": "Contenido ficticio para el día 3." },
-      { "day": 4, "title": "Premio 4", "description": "Contenido ficticio para el día 4." },
-      { "day": 5, "title": "Premio 5", "description": "Contenido ficticio para el día 5." },
-      { "day": 6, "title": "Premio 6", "description": "Contenido ficticio para el día 6." },
-      { "day": 7, "title": "Premio 7", "description": "Contenido ficticio para el día 7." },
-      { "day": 8, "title": "Premio 8", "description": "Contenido ficticio para el día 8." },
-      { "day": 9, "title": "Premio 9", "description": "Contenido ficticio para el día 9." },
-      { "day": 10, "title": "Premio 10", "description": "Contenido ficticio para el día 10." },
-      { "day": 11, "title": "Premio 11", "description": "Contenido ficticio para el día 11." },
-      { "day": 12, "title": "Premio 12", "description": "Contenido ficticio para el día 12." },
-      { "day": 13, "title": "Premio 13", "description": "Contenido ficticio para el día 13." },
-      { "day": 14, "title": "Premio 14", "description": "Contenido ficticio para el día 14." },
-      { "day": 15, "title": "Premio 15", "description": "Contenido ficticio para el día 15." },
-      { "day": 16, "title": "Premio 16", "description": "Contenido ficticio para el día 16." },
-      { "day": 17, "title": "Premio 17", "description": "Contenido ficticio para el día 17." },
-      { "day": 18, "title": "Premio 18", "description": "Contenido ficticio para el día 18." },
-      { "day": 19, "title": "Premio 19", "description": "Contenido ficticio para el día 19." },
-      { "day": 20, "title": "Premio 20", "description": "Contenido ficticio para el día 20." },
-      { "day": 21, "title": "Premio 21", "description": "Contenido ficticio para el día 21." },
-      { "day": 22, "title": "Premio 22", "description": "Contenido ficticio para el día 22." },
-      { "day": 23, "title": "Premio 23", "description": "Contenido ficticio para el día 23." },
-      { "day": 24, "title": "Premio 24", "description": "Contenido ficticio para el día 24." }
+      {
+        "day": 1,
+        "title": "Banda sonora de diciembre",
+        "description": "Una excusa para recuperar esas canciones que siempre suenan cuando empieza el frío.",
+        "link": "https://example.com/",
+        "instructions": "Elige cinco canciones y ordénalas de la más tranquila a la más animada. El enlace es de ejemplo."
+      },
+      {
+        "day": 2,
+        "title": "Chocolate caliente para dos",
+        "description": "Dos tazas de chocolate espeso para compartir una merienda de invierno.",
+        "instructions": "Calienta la leche, incorpora el chocolate troceado y remueve a fuego suave. Reparte en dos tazas y añade una pizca de canela si te gusta.",
+        "image": { "file": "chocolate-caliente.webp", "alt": "Taza de chocolate caliente con una rama de canela" }
+      },
+      {
+        "day": 3,
+        "title": "Paseo de luces",
+        "description": "Un paseo corto para mirar el barrio con otros ojos.",
+        "instructions": "Sal al anochecer y elige tres calles que normalmente no recorres. Haz una foto de la luz que más te sorprenda."
+      },
+      {
+        "day": 4,
+        "title": "Una noche de cine",
+        "description": "Hoy la persona que abra la tarjeta elige la película y el acompañamiento.",
+        "instructions": "Propón dos películas y deja que el resto elija entre palomitas, fruta o algo dulce."
+      },
+      {
+        "day": 5,
+        "title": "Postal para alguien",
+        "description": "Una postal hecha a mano vale por una conversación que llevamos tiempo aplazando."
+      },
+      {
+        "day": 6,
+        "title": "Desayuno sin prisas",
+        "description": "Una mañana con tostadas, algo de fruta y el primer café lejos del móvil.",
+        "instructions": "Deja lista la mesa la noche anterior y reserva media hora para desayunar."
+      },
+      {
+        "day": 7,
+        "title": "Lectura junto a la ventana",
+        "description": "Veinte minutos para un cuento, unas páginas de una novela o un poema.",
+        "link": "https://example.com/",
+        "instructions": "Usa el enlace de muestra para probar la navegación y luego elige una lectura que ya tengas en casa."
+      },
+      {
+        "day": 8,
+        "title": "El reto de la foto antigua",
+        "description": "Recupera una fotografía de otro diciembre y busca qué ha cambiado desde entonces.",
+        "instructions": "Si puedes, recrea el encuadre con las personas u objetos que tengas cerca."
+      },
+      {
+        "day": 9,
+        "title": "Papel de regalo con sobras",
+        "description": "Un envoltorio improvisado con papel, cuerda y una pequeña etiqueta.",
+        "instructions": "Recorta una etiqueta de cartón y usa un trozo de hilo o cinta para cerrarlo."
+      },
+      {
+        "day": 10,
+        "title": "Una hora para tu afición",
+        "description": "Un hueco para dibujar, tocar un instrumento, coser o retomar cualquier proyecto a medias."
+      },
+      {
+        "day": 11,
+        "title": "La receta que siempre vuelve",
+        "description": "Una receta conocida que merece quedar escrita con sus medidas y sus pequeños trucos.",
+        "instructions": "Apunta los ingredientes y una variación que te gustaría probar la próxima vez."
+      },
+      {
+        "day": 12,
+        "title": "Galletas de invierno",
+        "description": "Una bandeja de galletas con formas de estrellas y abetos para compartir.",
+        "instructions": "Corta las formas en tu masa favorita.\nCuando se enfríen, añade un poco de azúcar glas y separa una tanda para regalar.",
+        "image": { "file": "galletas-de-invierno.webp", "alt": "Galletas de estrellas y abetos espolvoreadas con azúcar" }
+      },
+      {
+        "day": 13,
+        "title": "El mapa de los pequeños planes",
+        "description": "Un itinerario con un lugar para pasear, una parada para merendar y algo curioso que visitar.",
+        "link": "https://example.com/",
+        "instructions": "Dibuja el itinerario en papel antes de salir. El enlace es de prueba."
+      },
+      {
+        "day": 14,
+        "title": "Una ronda de juegos",
+        "description": "La persona que abre la tarjeta propone un juego para después de cenar."
+      },
+      {
+        "day": 15,
+        "title": "Café de sobremesa",
+        "description": "Un café o una infusión para ponerse al día con alguien.",
+        "instructions": "Propón una pregunta que no empiece por «qué tal» y reserva unos minutos para escuchar la respuesta."
+      },
+      {
+        "day": 16,
+        "title": "Intercambio de recomendaciones",
+        "description": "Comparte un libro, un disco o una película que te haya gustado este año.",
+        "instructions": "Escribe por qué lo recomiendas en una frase y guarda la respuesta que recibas."
+      },
+      {
+        "day": 17,
+        "title": "Un rincón de invierno",
+        "description": "Una pequeña renovación del espacio donde más tiempo pasas.",
+        "instructions": "Despeja una superficie, cambia una lámpara de sitio y coloca algo que te guste tener a la vista."
+      },
+      {
+        "day": 18,
+        "title": "Lista de los buenos momentos",
+        "description": "Un repaso a tres momentos del año que te gustaría recordar."
+      },
+      {
+        "day": 19,
+        "title": "Merienda con elección",
+        "description": "Dulce, salada o una mezcla de las dos. Hoy la merienda la decide la persona que abre la tarjeta.",
+        "link": "https://example.com/",
+        "instructions": "El enlace solo demuestra cómo se presenta un premio con un destino externo."
+      },
+      {
+        "day": 20,
+        "title": "La nota escondida",
+        "description": "Una nota breve para sorprender a alguien en un lugar cotidiano.",
+        "instructions": "Escribe un agradecimiento concreto y deja la nota donde esa persona pueda encontrarla."
+      },
+      {
+        "day": 21,
+        "title": "Caminata del solsticio",
+        "description": "Un paseo al aire libre para aprovechar la luz de la tarde más corta.",
+        "instructions": "Escoge un recorrido cercano y empieza con tiempo para volver antes de que anochezca."
+      },
+      {
+        "day": 22,
+        "title": "Menú de recuerdos",
+        "description": "Una sobremesa para elegir el plato del año y recordar dónde lo probaste por primera vez."
+      },
+      {
+        "day": 23,
+        "title": "Un detalle hecho a mano",
+        "description": "Un marcapáginas, una etiqueta o una estrella de papel para entregar mañana.",
+        "instructions": "Elige un material que ya tengas en casa y escribe el nombre de la persona en el reverso."
+      },
+      {
+        "day": 24,
+        "title": "Brindis de Nochebuena",
+        "description": "Un brindis sin alcohol para cerrar el calendario con algo que quieras agradecer del año.",
+        "instructions": "Sirve la sidra de manzana fría y añade una ramita de romero. Antes de brindar, comparte un recuerdo que quieras llevarte al próximo año.",
+        "image": { "file": "brindis-de-nochebuena.webp", "alt": "Dos vasos de sidra de manzana sin alcohol junto a una ramita de romero" }
+      }
     ]
   }
 ]

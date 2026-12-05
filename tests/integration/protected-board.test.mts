@@ -9,15 +9,25 @@ import next from "next";
 import { GOOGLE_ISSUER } from "../../lib/auth/google.mts";
 import { parseCalendarConfig } from "../../lib/calendar/config.mts";
 
-test("tablero protegido, nombre, invitaciones, caducidad y revocación de sesión", async (t) => {
+test("tablero y premios privados, invitaciones, revocación y apertura a medianoche", async (t) => {
   const [sample] = parseCalendarConfig(readFileSync("calendars.example.json", "utf8"));
   const invited = "invitada@gmail.com";
+  const firstPrize = {
+    ...sample.prizes[0],
+    link: "https://example.com/premio-privado",
+    instructions: "Presenta el código en la tienda.",
+    expiresOn: "1999-12-31",
+    image: { file: "premio-1.png", alt: "Tarjeta regalo ilustrada" },
+  };
   const calendar = {
     ...sample, year: 2000, name: "Calendario privado de prueba", invitedEmails: [invited],
+    prizes: [firstPrize, ...sample.prizes.slice(1)],
   };
   const sessionKey = randomBytes(32);
   const clientId = "client-de-prueba";
   const redisOrigin = "https://redis.example.test";
+  const blobOrigin = "https://test-store.private.blob.vercel-storage.com";
+  const blobToken = "blob-ficticio";
   Object.assign(process.env, {
     NODE_ENV: "production",
     ADVENT_AUTH_CLIENT_ID: clientId,
@@ -27,12 +37,27 @@ test("tablero protegido, nombre, invitaciones, caducidad y revocación de sesió
     ADVENT_CALENDARS_JSON: JSON.stringify([calendar]),
     UPSTASH_REDIS_REST_URL: redisOrigin,
     UPSTASH_REDIS_REST_TOKEN: "token-ficticio",
+    ADVENT_PRIVATE_BLOB_URL: blobOrigin,
+    BLOB_READ_WRITE_TOKEN: blobToken,
   });
 
   const active = new Map<string, number>();
+  const imageBytes = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Z1ioAAAAASUVORK5CYII=",
+    "base64",
+  );
+  let blobReads = 0;
+  let blobStatus = 200;
   const realFetch = globalThis.fetch;
   t.mock.method(globalThis, "fetch", async (...[input, init]: Parameters<typeof fetch>) => {
     const url = new URL(input instanceof Request ? input.url : input);
+    if (url.origin === blobOrigin) {
+      blobReads++;
+      assert.equal(url.pathname, `/prizes/${calendar.id}/${firstPrize.image.file}`);
+      assert.equal(url.searchParams.get("cache"), "0");
+      assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${blobToken}`);
+      return new Response(blobStatus === 200 ? imageBytes : null, { status: blobStatus });
+    }
     if (url.origin !== redisOrigin) {
       assert.equal(url.hostname, "127.0.0.1");
       return realFetch(input, init);
@@ -94,6 +119,13 @@ test("tablero protegido, nombre, invitaciones, caducidad y revocación de sesió
 
   const uninvited = await sessionCookie("sin-invitacion@gmail.com");
   assert.equal(redirect(await request("/", uninvited)).pathname, "/acceso/denegado");
+  const imagePath = "/tarjetas/1/imagen";
+  for (const rejected of [undefined, uninvited]) {
+    const deniedImage = await request(imagePath, rejected);
+    assert.equal(deniedImage.status, 404);
+    assert.equal(await deniedImage.text(), "");
+  }
+  assert.equal(blobReads, 0);
   const cookie = await sessionCookie(invited);
   const board = await request("/", cookie);
   assert.equal(board.status, 200);
@@ -114,18 +146,44 @@ test("tablero protegido, nombre, invitaciones, caducidad y revocación de sesió
   assert.deepEqual(orderFrom(updatedBoard), order);
   const detail = await request("/tarjetas/1", cookie);
   assert.equal(detail.status, 200);
-  assert((await detail.text()).includes(calendar.prizes.find(({ day }) => day === 1)!.title));
+  const detailHtml = await detail.text();
+  for (const value of [
+    firstPrize.title, firstPrize.instructions, firstPrize.link, firstPrize.image.alt, imagePath,
+  ]) assert(detailHtml.includes(value), value);
+  assert.doesNotMatch(detailHtml, /Caduca el|1999-12-31|31 de diciembre de 1999/);
+  assert.doesNotMatch(detailHtml, /premio-1\.png|private\.blob\.vercel-storage\.com|blob-ficticio/);
+
+  const availableImage = await request(imagePath, cookie);
+  assert.equal(availableImage.status, 200);
+  assert.equal(availableImage.headers.get("content-type"), "image/png");
+  assert.match(availableImage.headers.get("cache-control") ?? "", /private, no-store/);
+  assert.equal(availableImage.headers.get("x-content-type-options"), "nosniff");
+  assert.deepEqual(Buffer.from(await availableImage.arrayBuffer()), imageBytes);
+  assert.equal((await request("/tarjetas/3/imagen", cookie)).status, 404);
+  blobStatus = 404;
+  assert.equal((await request(imagePath, cookie)).status, 404);
+  blobStatus = 503;
+  assert.equal((await request(imagePath, cookie)).status, 503);
+  blobStatus = 200;
+  const previousBlobReads = blobReads;
 
   process.env.ADVENT_CALENDARS_JSON = JSON.stringify([{ ...renamed, year: 2099 }]);
   const locked = await (await request("/", cookie)).text();
   assert.match(locked, /aria-label="Tarjeta 1, bloqueada"/);
+  for (const secret of [firstPrize.instructions, firstPrize.link, firstPrize.image.alt, imagePath]) {
+    assert(!locked.includes(secret), secret);
+  }
   assert.equal(redirect(await request("/tarjetas/1", cookie)).searchParams.get("tarjeta"), "1");
+  assert.equal((await request(imagePath, cookie)).status, 404);
+  assert.equal(blobReads, previousBlobReads);
 
   process.env.ADVENT_CALENDARS_JSON = JSON.stringify([{ ...renamed, invitedEmails: [] }]);
   assert.equal(redirect(await request("/", cookie)).pathname, "/acceso/denegado");
+  assert.equal((await request(imagePath, cookie)).status, 404);
   process.env.ADVENT_CALENDARS_JSON = JSON.stringify([renamed]);
   const expired = await sessionCookie(invited, Math.floor(Date.now() / 1000) - 600);
   assert.equal(redirect(await request("/", expired)).pathname, "/acceso");
+  assert.equal((await request(imagePath, expired)).status, 404);
 
   const logoutAction = html.match(/name="(\$ACTION_ID_\w+)"/)?.[1];
   assert(logoutAction);
@@ -135,4 +193,25 @@ test("tablero protegido, nombre, invitaciones, caducidad y revocación de sesió
   assert.equal(redirect(logout).pathname, "/acceso");
   assert.match(logout.headers.getSetCookie().join("\n"), /__Host-adviento-sesion=;.*Max-Age=0/);
   assert.equal(redirect(await request("/", cookie)).pathname, "/acceso");
+  assert.equal((await request(imagePath, cookie)).status, 404);
+  assert.equal(blobReads, previousBlobReads);
+
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-30T22:59:59Z") });
+  process.env.ADVENT_CALENDARS_JSON = JSON.stringify([{ ...renamed, year: 2026 }]);
+  const midnightCookie = await sessionCookie(invited);
+  const beforeMidnight = await (await request("/", midnightCookie)).text();
+  const cardHref = beforeMidnight.match(/id="tarjeta-1"[^>]+href="([^"]+)"/)?.[1];
+  assert.equal(cardHref, "/?tarjeta=1#aviso-tarjeta");
+  const notice = await (await request(cardHref, midnightCookie)).text();
+  assert.match(notice, /1 de diciembre de 2026 a las 00:00/);
+  assert.match(notice, /hora peninsular española/);
+  assert.equal((await request(imagePath, midnightCookie)).status, 404);
+
+  t.mock.timers.tick(1000);
+  const afterMidnight = await request(cardHref, midnightCookie);
+  assert.equal(redirect(afterMidnight).pathname, "/tarjetas/1");
+  assert.equal((await request("/tarjetas/1", midnightCookie)).status, 200);
+  assert.equal((await request(imagePath, midnightCookie)).status, 200);
+  assert.equal((await request("/tarjetas/2", midnightCookie)).status, 307);
+  t.mock.timers.reset();
 });

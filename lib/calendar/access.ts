@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { accessPath } from "../auth/destinations.mts";
 import { readSession } from "../auth/session";
 import { authSettings, useDemoCalendar } from "../auth/settings";
-import { parseCalendarConfig } from "./config.mts";
+import { parseCalendarConfig, type Calendar } from "./config.mts";
 import { getCalendarDays } from "./days.mts";
 import { getDemoCalendar } from "./demo";
 
@@ -23,34 +23,47 @@ async function loadCalendar() {
   return calendar;
 }
 
-export async function getCalendarForRequest(next: string) {
+type CalendarAccess =
+  | { status: "allowed"; calendar: Calendar; days: ReturnType<typeof getCalendarDays>; isDemo: boolean }
+  | { status: "anonymous" | "denied" | "unavailable" };
+
+export async function getCalendarAccess(): Promise<CalendarAccess> {
   if (useDemoCalendar()) {
     const demo = getDemoCalendar();
-    return { ...demo, isDemo: true };
-  }
-
-  try {
-    authSettings();
-  } catch {
-    redirect(accessPath(next, "no-disponible"));
+    return { status: "allowed", ...demo, isDemo: true };
   }
 
   let session;
   try {
+    authSettings();
     session = await readSession();
   } catch {
-    redirect(accessPath(next, "no-disponible"));
+    return { status: "unavailable" };
   }
-  if (!session) redirect(accessPath(next));
+  if (!session) return { status: "anonymous" };
 
   let calendar;
   try {
     // Relee la invitación en cada petición para que una sesión no conserve permisos revocados.
     calendar = await loadCalendar();
   } catch {
-    redirect(accessPath(next, "no-disponible"));
+    return { status: "unavailable" };
   }
-  if (!calendar.invitedEmails.includes(session.email)) redirect("/acceso/denegado");
+  if (!calendar.invitedEmails.includes(session.email)) return { status: "denied" };
 
-  return { calendar, days: getCalendarDays(calendar.year, new Date()), isDemo: false };
+  return { status: "allowed", calendar, days: getCalendarDays(calendar.year, new Date()), isDemo: false };
+}
+
+export async function getCalendarForRequest(next: string) {
+  const access = await getCalendarAccess();
+  switch (access.status) {
+    case "allowed":
+      return access;
+    case "denied":
+      redirect("/acceso/denegado");
+    case "anonymous":
+      redirect(accessPath(next));
+    case "unavailable":
+      redirect(accessPath(next, "no-disponible"));
+  }
 }

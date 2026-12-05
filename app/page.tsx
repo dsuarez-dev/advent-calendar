@@ -1,14 +1,8 @@
 import { redirect } from "next/navigation";
 import { isCardDay } from "../lib/auth/destinations.mts";
 import { getCalendarForRequest } from "../lib/calendar/access";
+import { formatCalendarDate } from "../lib/calendar/days.mts";
 import { SignOut } from "./acceso/sign-out";
-
-const openingDate = new Intl.DateTimeFormat("es-ES", {
-  timeZone: "UTC",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
 
 type HomeProps = {
   searchParams: Promise<{ tarjeta?: string | string[] }>;
@@ -38,7 +32,13 @@ export default async function Home({ searchParams }: HomeProps) {
         {linkedCard && (
           <aside id="aviso-tarjeta" className="lock-notice" tabIndex={-1} aria-labelledby="lock-notice-title">
             <h3 id="lock-notice-title">La tarjeta {linkedCard.day} aún está bloqueada</h3>
-            <p>Se abre el <time dateTime={linkedCard.opensOn}>{openingDate.format(new Date(`${linkedCard.opensOn}T00:00:00Z`))}</time> a las 00:00.</p>
+            <p>
+              Se abre el{" "}
+              <time dateTime={`${linkedCard.opensOn}T00:00`}>
+                {`${formatCalendarDate(linkedCard.opensOn)} a las 00:00`}
+              </time>{" "}
+              (hora peninsular española).
+            </p>
             <a className="back-link" href={`/#tarjeta-${linkedCard.day}`}>Cerrar aviso</a>
           </aside>
         )}
