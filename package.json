@@ -3,14 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname localhost --experimental-https --experimental-https-key certificates/localhost-key.pem --experimental-https-cert certificates/localhost.pem",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test tests/*.test.mts",
+    "test:integration": "next build && node --test tests/integration/*.test.mts",
+    "validate:calendars": "node scripts/validate-calendars.mts"
   },
   "dependencies": {
+    "jose": "^6.2.19",
     "next": "latest",
+    "openid-client": "^6.9.1",
     "react": "latest",
-    "react-dom": "latest"
+    "react-dom": "latest",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@types/node": "^22",

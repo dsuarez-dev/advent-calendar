@@ -7,3 +7,8 @@
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+/calendars.local.json
+/prizes.local/
+/certificates/
+/docs/
+/AGENTS.md
