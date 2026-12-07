@@ -1,3 +1,6 @@
-export default function Home() {
-  return <main><h1>Hola mundo</h1></main>;
+import { CalendarBoard } from "./calendar-board";
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ tarjeta?: string | string[] }> }) {
+  const { tarjeta } = await searchParams;
+  return <CalendarBoard tarjeta={tarjeta} />;
 }
