@@ -3,6 +3,15 @@ import { readFile, realpath, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { hasDemoPrizeImage } from "./demo";
 
+export class PrivateImageStoreError extends Error {
+  readonly details: { reason: "blob-config-invalid" | "blob-http-error"; status?: number };
+
+  constructor(details: PrivateImageStoreError["details"]) {
+    super("El almacén privado de imágenes no está disponible.");
+    this.details = details;
+  }
+}
+
 async function readLocalImage(rootPath: string, calendarId: string, filename: string) {
   try {
     const root = await realpath(rootPath);
@@ -33,7 +42,7 @@ export async function readPrizeImage(calendarId: string, filename: string, isDem
   if (!token || origin?.protocol !== "https:" || origin.port || origin.pathname !== "/" ||
       origin.username || origin.password || origin.search || origin.hash ||
       !/^[a-z0-9_-]+\.private\.blob\.vercel-storage\.com$/.test(origin.hostname)) {
-    throw new Error("Falta configurar el almacén privado de imágenes.");
+    throw new PrivateImageStoreError({ reason: "blob-config-invalid" });
   }
 
   const url = new URL(`/prizes/${calendarId}/${filename}`, origin);
@@ -47,7 +56,7 @@ export async function readPrizeImage(calendarId: string, filename: string, isDem
   if (!response.ok) {
     await response.body?.cancel();
     if (response.status === 404) return null;
-    throw new Error("El almacén privado de imágenes no está disponible.");
+    throw new PrivateImageStoreError({ reason: "blob-http-error", status: response.status });
   }
   return response.body;
 }

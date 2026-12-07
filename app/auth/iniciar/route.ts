@@ -3,7 +3,7 @@ import { accessPath, returnPath } from "../../../lib/auth/destinations.mts";
 import { authRedirect, discoverGoogle } from "../../../lib/auth/oidc";
 import { cookieOptions, FLOW_COOKIE, FLOW_TTL, seal } from "../../../lib/auth/session";
 import { authSettings } from "../../../lib/auth/settings";
-import { reportFailure } from "../../../lib/diagnostics";
+import { logEvent } from "../../../lib/diagnostics";
 
 export async function POST(request: Request) {
   const next = new URL(request.url).searchParams.get("volver");
@@ -11,7 +11,6 @@ export async function POST(request: Request) {
   try {
     settings = authSettings();
   } catch {
-    reportFailure("auth-settings");
     return new Response(null, {
       status: 303,
       headers: { Location: accessPath(next, "no-disponible"), "Cache-Control": "no-store" },
@@ -19,6 +18,7 @@ export async function POST(request: Request) {
   }
 
   if (request.headers.get("origin") !== settings.origin) {
+    logEvent("warn", "oidc-start", { reason: "origin-mismatch", status: 403 });
     return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
 
@@ -39,9 +39,10 @@ export async function POST(request: Request) {
     const flow = await seal({ verifier, state, nonce, next: returnPath(next) }, "oidc", FLOW_TTL);
     const response = authRedirect(url, settings.origin);
     response.cookies.set(FLOW_COOKIE, flow, { ...cookieOptions, maxAge: FLOW_TTL });
+    logEvent("info", "oidc-start", { reason: "redirect-to-google" });
     return response;
   } catch {
-    reportFailure("oidc-start");
+    logEvent("error", "oidc-start", { reason: "initialization-failed" });
     return authRedirect(accessPath(next, "error"), settings.origin);
   }
 }

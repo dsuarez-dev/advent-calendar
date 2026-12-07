@@ -46,6 +46,21 @@ La aplicación comprueba en cada petición protegida la marca en Redis y la invi
 
 Para dar o retirar acceso, añade o elimina el correo en `invitedEmails`. Si usas `calendars.local.json`, el cambio se aplica en la siguiente petición. Si usas una variable de entorno, actualízala y aplica el cambio reiniciando el servidor local o desplegando de nuevo en Vercel. La siguiente petición al despliegue actualizado comprueba la lista nueva incluso con una sesión vigente.
 
+### Diagnóstico
+
+Los eventos se muestran en la terminal local y en **Logs** de Vercel. Para investigar producción, filtra por **Production** y reproduce el fallo desde su dominio. Busca `event` y revisa `reason`. [Logs de Vercel](https://vercel.com/docs/logs/runtime)
+
+| Evento | Qué revisar |
+|---|---|
+| `auth-settings` | `variable` indica el nombre de la primera variable que falta o tiene un formato inválido. |
+| `oidc-start` | `origin-mismatch` indica que el dominio abierto difiere de `ADVENT_AUTH_ORIGIN`. |
+| `oidc-return` | Comprueba si se perdió la cookie del flujo o si Google rechazó el intercambio del código. |
+| `session-write`, `session-check`, `session-revoke` | Nivel `error` indica un fallo de sesión. Si Redis respondió con un error HTTP, `status` contiene su código. |
+| `calendar-config`, `calendar-access` | Revisa el catálogo, el calendario seleccionado o la lista de invitados. |
+| `calendar-board`, `card-detail` | Identifica si se mostró el tablero o el premio, se intentó abrir una tarjeta bloqueada o faltan datos del premio. |
+| `image-missing`, `image-read` | `imageKind` identifica el tipo de imagen. En `image-read`, `reason` indica si falló la configuración de Blob, la petición o la lectura. |
+| `request-error` | Identifica la ruta de Next.js que falló al procesar una petición. |
+
 ## Configuración privada del calendario
 
 Usa [calendars.example.json](calendars.example.json) como plantilla. Guarda el catálogo real en `calendars.local.json`, que Git ignora. Para Vercel, el nombre de la variable de servidor para el JSON es `ADVENT_CALENDARS_JSON`. El validador usa esa variable cuando está definida.
@@ -71,18 +86,6 @@ El primer comando comprueba el ejemplo. El segundo comprueba la configuración p
 1. Guarda una copia privada del objeto del premio actual, identificado por el `id` del calendario y el `day` del premio. Para una imagen, conserva también el archivo anterior y usa un nombre nuevo para la imagen corregida.
 2. Cambia solo ese premio en el catálogo, valida el JSON y revisa el detalle con una cuenta invitada en local o en Preview. Abre el enlace y comprueba su destino, las instrucciones y la imagen. Si el catálogo de Vercel se configura mediante `ADVENT_CALENDARS_JSON`, aplica el cambio al siguiente despliegue. Para validar antes de compilar en Vercel, usa `npm run validate:calendars && npm run build` como comando de compilación con la variable definida.
 3. Si la corrección falla, sustituye solo el objeto correspondiente a ese `day` por la copia anterior. Así conservas los cambios hechos desde entonces en los demás premios, el nombre y las invitaciones. Valida de nuevo y comprueba el detalle restaurado.
-
-### Diagnosticar errores
-
-Busca el campo `event` en la terminal de desarrollo o en los registros de ejecución. Cada entrada de la aplicación lleva hora UTC y entorno. Los rechazos por falta de invitación y las tarjetas bloqueadas forman parte del flujo normal.
-
-| Evento | Qué comprobar |
-| --- | --- |
-| `auth-settings` | Origen HTTPS y variables de Google, sesión y Redis. |
-| `session-check` / `session-write` | Disponibilidad y permisos de las credenciales de Redis. |
-| `oidc-start` / `oidc-return` | Conexión con Google y URI de retorno registrada. |
-| `calendar-config` | Pasa el validador para localizar el campo inválido y comprueba que `ADVENT_CALENDAR_ID` identifica un calendario del catálogo. |
-| `image-read` / `image-missing` | Configuración, permisos y ruta exacta de la imagen en el almacenamiento privado. |
 
 ### Imágenes privadas de los premios
 

@@ -1,16 +1,27 @@
 import { notFound, redirect } from "next/navigation";
 import { calendarPaths } from "../lib/auth/destinations.mts";
 import { getCalendarForRequest } from "../lib/calendar/access";
+import { logEvent } from "../lib/diagnostics";
 
 export async function CardDetail({ day, calendarId }: { day: string; calendarId?: string }) {
   const paths = calendarPaths(calendarId);
   const { calendar, days } = await getCalendarForRequest(paths.card(day), calendarId);
   const card = days.find((entry) => String(entry.day) === day);
-  if (!card) notFound();
-  if (!card.isUnlocked) redirect(paths.notice(card.day));
+  if (!card) {
+    logEvent("warn", "card-detail", { reason: "day-not-found" });
+    notFound();
+  }
+  if (!card.isUnlocked) {
+    logEvent("info", "card-detail", { reason: "locked", day: card.day });
+    redirect(paths.notice(card.day));
+  }
 
   const prize = calendar.prizes.find(({ day }) => day === card.day);
-  if (!prize) notFound();
+  if (!prize) {
+    logEvent("error", "card-detail", { reason: "prize-missing", day: card.day });
+    notFound();
+  }
+  logEvent("info", "card-detail", { reason: "rendered", day: card.day });
 
   return (
     <main id="detalle" className="calendar card-page">

@@ -44,7 +44,16 @@ test("distingue una caída de Redis de una sesión ausente", async (t) => {
     Response.json({ result: "inesperado" }),
   ];
   t.mock.method(globalThis, "fetch", async () => replies.shift());
-  await assert.rejects(() => registerSession(settings, "prueba", 1_800_000_600), SessionStoreError);
-  await assert.rejects(() => isActiveSession(settings, "prueba"), SessionStoreError);
-  await assert.rejects(() => revokeSession(settings, "prueba"), SessionStoreError);
+  await assert.rejects(() => registerSession(settings, "prueba", 1_800_000_600), {
+    details: { reason: "http-error", status: 503 },
+  });
+  await assert.rejects(() => isActiveSession(settings, "prueba"), (error) => {
+    assert.ok(error instanceof SessionStoreError);
+    assert.deepEqual(error.details, { reason: "command-rejected" });
+    assert.doesNotMatch(JSON.stringify(error), /detalle privado/);
+    return true;
+  });
+  await assert.rejects(() => revokeSession(settings, "prueba"), {
+    details: { reason: "invalid-response" },
+  });
 });

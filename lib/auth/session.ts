@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { EncryptJWT, jwtDecrypt, type JWTPayload } from "jose";
 import { cookies } from "next/headers";
+import { logEvent } from "../diagnostics";
 import { GOOGLE_ISSUER } from "./google.mts";
 import { isActiveSession, registerSession, revokeSession } from "./session-store.mts";
 import { authSettings } from "./settings";
@@ -48,11 +49,14 @@ export async function unseal(value: string | undefined, audience: "oidc" | "sess
 
 export async function readSessionCookie() {
   const store = await cookies();
-  const session = await unseal(store.get(SESSION_COOKIE)?.value, "session");
+  const cookie = store.get(SESSION_COOKIE)?.value;
+  if (!cookie) return;
+  const session = await unseal(cookie, "session");
   if (typeof session?.jti === "string" && typeof session.sub === "string" &&
       typeof session.email === "string" && typeof session.exp === "number") {
     return { id: session.jti, subject: session.sub, email: session.email, expiresAt: session.exp };
   }
+  logEvent("info", "session-check", { reason: "cookie-expired-or-invalid" });
 }
 
 export async function readSession() {
@@ -61,6 +65,7 @@ export async function readSession() {
   if (await isActiveSession(authSettings().redis, session.id) && Date.now() < session.expiresAt * 1000) {
     return session;
   }
+  logEvent("info", "session-check", { reason: "session-inactive" });
 }
 
 export async function startSession(subject: string, email: string) {

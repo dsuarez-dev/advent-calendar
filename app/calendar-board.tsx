@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { calendarPaths, isCardDay } from "../lib/auth/destinations.mts";
 import { getCalendarForRequest } from "../lib/calendar/access";
 import { formatCalendarDate } from "../lib/calendar/days.mts";
+import { logEvent } from "../lib/diagnostics";
 import { SignOut } from "./acceso/sign-out";
 
 export async function CalendarBoard({ calendarId, tarjeta }: { calendarId?: string; tarjeta?: string | string[] }) {
@@ -10,7 +11,16 @@ export async function CalendarBoard({ calendarId, tarjeta }: { calendarId?: stri
     isCardDay(tarjeta) ? paths.notice(tarjeta) : paths.board, calendarId,
   );
   const linkedCard = days.find(({ day }) => String(day) === tarjeta);
-  if (linkedCard?.isUnlocked) redirect(paths.card(linkedCard.day));
+  if (linkedCard?.isUnlocked) {
+    logEvent("info", "calendar-board", { reason: "redirect-to-card", day: linkedCard.day });
+    redirect(paths.card(linkedCard.day));
+  }
+  const available = days.filter(({ isUnlocked }) => isUnlocked).length;
+  logEvent("info", "calendar-board", {
+    reason: linkedCard ? "locked-card-notice" : "rendered",
+    day: linkedCard?.day,
+    availableCards: available,
+  });
 
   return (
     <main className="calendar">

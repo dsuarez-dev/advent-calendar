@@ -1,7 +1,7 @@
 import { getCalendarAccess } from "./access";
 import { prizeImageContentType } from "./image-format.mts";
-import { readPrizeImage } from "./images";
-import { reportFailure } from "../diagnostics";
+import { PrivateImageStoreError, readPrizeImage } from "./images";
+import { logEvent } from "../diagnostics";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -24,12 +24,15 @@ export async function prizeImageResponse(dia: string, calendarId?: string) {
   try {
     const body = await readPrizeImage(access.calendar.id, image.file, access.isDemo);
     if (!body) {
-      reportFailure("image-missing");
+      logEvent("warn", "image-missing", { imageKind: "prize" });
       return new Response(null, { status: 404, headers: privateHeaders });
     }
     return new Response(body, { headers: { ...privateHeaders, "Content-Type": contentType } });
-  } catch {
-    reportFailure("image-read");
+  } catch (error) {
+    const details = error instanceof PrivateImageStoreError
+      ? error.details
+      : { reason: error instanceof Error && error.name === "TimeoutError" ? "timeout" : "read-failed" };
+    logEvent("error", "image-read", { imageKind: "prize", ...details });
     return new Response(null, { status: 503, headers: privateHeaders });
   }
 }
