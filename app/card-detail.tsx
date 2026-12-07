@@ -24,22 +24,34 @@ export async function CardDetail({ day, calendarId }: { day: string; calendarId?
   logEvent("info", "card-detail", { reason: "rendered", day: card.day });
 
   return (
-    <main id="detalle" className="calendar card-page">
-      <a className="back-link" href={`${paths.board}#tarjeta-${card.day}`}>Volver al tablero</a>
-      <section className="detail" aria-labelledby="detail-title">
-        <p className="detail-kicker">Tarjeta {card.day}</p>
-        <h1 id="detail-title">{prize.title}</h1>
-        <p>{prize.description}</p>
+    <main id="detalle" className="calendar card-page" data-theme={calendar.appearance?.theme}>
+      <a className="back-link" href={`${paths.board}#tarjeta-${card.day}`}>
+        <span aria-hidden="true">←</span> Volver al calendario
+      </a>
+      <section className={prize.image ? "detail detail-with-image" : "detail"} aria-labelledby="detail-title">
+        <header className="detail-heading">
+          <p className="eyebrow">{card.day} de diciembre</p>
+          <h1 id="detail-title">{prize.title}</h1>
+        </header>
         {prize.image && (
-          <img className="prize-image" src={`${paths.card(card.day)}/imagen`} alt={prize.image.alt} />
+          <div className="detail-art">
+            <img className="prize-image" src={`${paths.card(card.day)}/imagen`} alt={prize.image.alt} />
+          </div>
         )}
-        {prize.instructions && (
-          <section aria-labelledby="prize-instructions">
-            <h2 id="prize-instructions">Instrucciones</h2>
-            <p className="prize-instructions">{prize.instructions}</p>
-          </section>
-        )}
-        {prize.link && <a className="back-link" href={prize.link}>Abrir enlace del premio</a>}
+        <div className="detail-copy">
+          <p>{prize.description}</p>
+          {prize.instructions && (
+            <section aria-labelledby="prize-instructions">
+              <h2 id="prize-instructions">Instrucciones</h2>
+              <p className="prize-instructions">{prize.instructions}</p>
+            </section>
+          )}
+          {prize.link && (
+            <a className="calendar-button" href={prize.link}>
+              Ver premio <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
       </section>
     </main>
   );

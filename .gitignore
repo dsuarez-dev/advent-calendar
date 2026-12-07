@@ -9,6 +9,7 @@
 next-env.d.ts
 /calendars.local.json
 /prizes.local/
+/covers.local/
 /certificates/
 /docs/
 /AGENTS.md

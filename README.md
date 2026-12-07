@@ -87,6 +87,22 @@ El primer comando comprueba el ejemplo. El segundo comprueba la configuración p
 2. Cambia solo ese premio en el catálogo, valida el JSON y revisa el detalle con una cuenta invitada en local o en Preview. Abre el enlace y comprueba su destino, las instrucciones y la imagen. Si el catálogo de Vercel se configura mediante `ADVENT_CALENDARS_JSON`, aplica el cambio al siguiente despliegue. Para validar antes de compilar en Vercel, usa `npm run validate:calendars && npm run build` como comando de compilación con la variable definida.
 3. Si la corrección falla, sustituye solo el objeto correspondiente a ese `day` por la copia anterior. Así conservas los cambios hechos desde entonces en los demás premios, el nombre y las invitaciones. Valida de nuevo y comprueba el detalle restaurado.
 
+### Personalizar la portada
+
+Añade `appearance` al calendario que quieras personalizar. Cada campo es opcional. El tema predeterminado es `bosque-navideno` y el tablero incluye una ilustración de invierno si omites `cover`.
+
+```json
+{
+  "appearance": {
+    "theme": "noche-de-invierno",
+    "dedication": "Para compartir los pequeños planes de diciembre.",
+    "cover": { "file": "portada.webp", "alt": "El refugio de montaña bajo la nieve" }
+  }
+}
+```
+
+Guarda la portada en `covers.local/<id-del-calendario>/portada.webp` para desarrollo o en `covers/<id-del-calendario>/portada.webp` dentro del mismo almacén Blob privado en Vercel. Usa los formatos indicados para las imágenes de premios. La portada personalizada requiere una invitación válida, igual que el tablero.
+
 ### Imágenes privadas de los premios
 
 Añade al premio esta propiedad opcional. Usa un nombre que contenga letras minúsculas, números, guiones o guiones bajos, con extensión PNG, JPG, JPEG, WebP, AVIF o GIF en minúsculas. Escribe un texto alternativo que describa la imagen.

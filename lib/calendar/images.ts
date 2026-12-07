@@ -37,6 +37,18 @@ export async function readPrizeImage(calendarId: string, filename: string, isDem
 
   if (isDemo) return null;
 
+  return readPrivateImage("prizes", calendarId, filename);
+}
+
+export async function readCoverImage(calendarId: string, filename: string) {
+  if (process.env.NODE_ENV === "development") {
+    return readLocalImage(join(process.cwd(), "covers.local"), calendarId, filename);
+  }
+
+  return readPrivateImage("covers", calendarId, filename);
+}
+
+async function readPrivateImage(directory: "prizes" | "covers", calendarId: string, filename: string) {
   const origin = URL.parse(process.env.ADVENT_PRIVATE_BLOB_URL ?? "");
   const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
   if (!token || origin?.protocol !== "https:" || origin.port || origin.pathname !== "/" ||
@@ -45,7 +57,7 @@ export async function readPrizeImage(calendarId: string, filename: string, isDem
     throw new PrivateImageStoreError({ reason: "blob-config-invalid" });
   }
 
-  const url = new URL(`/prizes/${calendarId}/${filename}`, origin);
+  const url = new URL(`/${directory}/${calendarId}/${filename}`, origin);
   url.searchParams.set("cache", "0");
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },

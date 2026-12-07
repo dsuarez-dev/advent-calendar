@@ -1,8 +1,8 @@
 import sample from "../../calendars.example.json";
-import type { Calendar } from "./config.mts";
+import { parseCalendarConfig } from "./config.mts";
 import { getCalendarDays } from "./days.mts";
 
-const [calendar]: Calendar[] = sample;
+const [calendar] = parseCalendarConfig(JSON.stringify(sample));
 
 export function getDemoCalendar() {
   return { calendar, days: getCalendarDays(calendar.year, new Date()) };

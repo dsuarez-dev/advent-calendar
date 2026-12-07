@@ -10,6 +10,7 @@ export function calendarPaths(id?: string) {
   const board = prefix || "/";
   return {
     board,
+    cover: `${prefix}/portada`,
     card: (day: string | number) => `${prefix}/tarjetas/${encodeURIComponent(day)}`,
     notice: (day: string | number) => `${board}?tarjeta=${encodeURIComponent(day)}#aviso-tarjeta`,
   };

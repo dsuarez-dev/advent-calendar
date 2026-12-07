@@ -3,6 +3,10 @@
     "id": "adviento-demo",
     "name": "Diciembre, día a día",
     "year": 2026,
+    "appearance": {
+      "theme": "bosque-navideno",
+      "dedication": "Para compartir los pequeños planes que hacen especial diciembre."
+    },
     "invitedEmails": ["invitado@example.com"],
     "prizes": [
       {

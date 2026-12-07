@@ -3,6 +3,10 @@
     "id": "invierno-demo",
     "name": "Diciembre en el refugio",
     "year": 2026,
+    "appearance": {
+      "theme": "noche-de-invierno",
+      "dedication": "Un pequeño plan para cada día hasta Nochebuena."
+    },
     "invitedEmails": [
       "refugio@example.com"
     ],

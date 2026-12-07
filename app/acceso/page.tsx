@@ -1,8 +1,8 @@
 import Image from "next/image";
+import { redirect } from "next/navigation";
 import { returnPath } from "../../lib/auth/destinations.mts";
-import { readSessionCookie } from "../../lib/auth/session";
+import { readSession } from "../../lib/auth/session";
 import { authSettings } from "../../lib/auth/settings";
-import { SignOut } from "./sign-out";
 
 export default async function AccessPage({
   searchParams,
@@ -11,19 +11,21 @@ export default async function AccessPage({
 }) {
   const { volver, aviso } = await searchParams;
   const next = returnPath(volver);
-  let available = true;
+  let available = aviso !== "no-disponible";
+  let session;
   try {
     authSettings();
+    // El destino protegido ya ha informado de un fallo. Evita redirigir de nuevo allí.
+    if (available) session = await readSession();
   } catch {
     available = false;
   }
-  const session = available ? await readSessionCookie() : undefined;
+  if (session) redirect(next);
 
   return (
     <main className="standalone auth-screen">
       <h1>Calendario de Adviento</h1>
-      <p>Usa la cuenta de Google cuyo correo figura en la invitación.</p>
-      {(!available || aviso === "no-disponible") && (
+      {!available && (
         <p role="status">El acceso no está disponible en este momento. Inténtalo más tarde.</p>
       )}
       {available && aviso === "cancelado" && (
@@ -43,7 +45,6 @@ export default async function AccessPage({
           </button>
         </form>
       )}
-      {session && <SignOut />}
     </main>
   );
 }

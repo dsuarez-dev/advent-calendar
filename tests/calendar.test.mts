@@ -61,6 +61,22 @@ test("valida la imagen privada de un premio y rechaza rutas externas", () => {
   assert.throws(() => parseCalendarConfig(withImage({ ...image, alt: " " })), /\.image\.alt/);
 });
 
+test("valida la personalización opcional y conserva los catálogos anteriores", () => {
+  const [calendar] = parseCalendarConfig(sample);
+  const config = (appearance: unknown) => JSON.stringify([{ ...calendar, appearance }]);
+  assert.equal(parseCalendarConfig(config(undefined))[0].appearance, undefined);
+
+  const appearance = {
+    theme: "noche-de-invierno",
+    dedication: "Para las tardes de diciembre",
+    cover: { file: "montana.webp", alt: "Refugio de montaña" },
+  };
+  assert.deepEqual(parseCalendarConfig(config(appearance))[0].appearance, appearance);
+  assert.throws(() => parseCalendarConfig(config({ theme: "otro" })), /\.appearance\.theme/);
+  assert.throws(() => parseCalendarConfig(config({ dedication: " " })), /\.appearance\.dedication/);
+  assert.throws(() => parseCalendarConfig(config({ cover: { ...appearance.cover, file: "../montana.webp" } })), /\.appearance\.cover\.file/);
+});
+
 test("mantiene un orden mezclado y abre exactamente una tarjeta en cada medianoche de Madrid", () => {
   const start = getCalendarDays(2026, new Date("2026-11-30T22:59:59Z"));
   const days = start.map(({ day }) => day);
@@ -68,6 +84,7 @@ test("mantiene un orden mezclado y abre exactamente una tarjeta en cada medianoc
   assert.deepEqual([...days].sort((a, b) => a - b), ordered);
   assert.notDeepEqual(days, ordered);
   assert(start.every(({ isUnlocked }) => !isUnlocked));
+  assert(start.every(({ isToday }) => !isToday));
 
   for (const day of ordered) {
     const opening = Date.UTC(2026, 11, day - 1, 23);
@@ -75,10 +92,12 @@ test("mantiene un orden mezclado y abre exactamente una tarjeta en cada medianoc
     const after = getCalendarDays(2026, new Date(opening));
     assert.equal(before.filter(({ isUnlocked }) => isUnlocked).length, day - 1);
     assert.equal(after.filter(({ isUnlocked }) => isUnlocked).length, day);
+    assert.deepEqual(after.filter(({ isToday }) => isToday).map((card) => card.day), [day]);
     assert.deepEqual(after.map((card) => card.day), days);
     assert.equal(after.find((card) => card.day === day)?.opensOn, `2026-12-${String(day).padStart(2, "0")}`);
   }
 
   const nextYear = getCalendarDays(2026, new Date("2027-01-01T00:00:00Z"));
   assert(nextYear.every(({ isUnlocked }) => isUnlocked));
+  assert(nextYear.every(({ isToday }) => !isToday));
 });

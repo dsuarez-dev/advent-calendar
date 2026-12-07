@@ -31,6 +31,7 @@ test("tablero y premios privados, revocación, apertura a medianoche y aislamien
   };
   const other = {
     ...sampleSecond, year: calendar.year, invitedEmails: [otherInvite],
+    appearance: { ...sampleSecond.appearance, cover: { file: firstPrize.image.file, alt: "Refugio en la nieve" } },
     prizes: [otherPrize, ...sampleSecond.prizes.slice(1)],
   };
   const sessionKey = randomBytes(32);
@@ -68,6 +69,7 @@ test("tablero y premios privados, revocación, apertura a medianoche y aislamien
       assert([
         `/prizes/${calendar.id}/${firstPrize.image.file}`,
         `/prizes/${other.id}/${otherPrize.image.file}`,
+        `/covers/${other.id}/${other.appearance.cover.file}`,
       ].includes(url.pathname));
       assert.equal(url.searchParams.get("cache"), "0");
       assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${blobToken}`);
@@ -116,10 +118,14 @@ test("tablero y premios privados, revocación, apertura a medianoche y aislamien
     return `__Host-adviento-sesion=${token}`;
   }
 
-  const request = (route: string, cookie?: string, init?: RequestInit) =>
-    fetch(`http://${host}${route}`, {
+  const request = async (route: string, cookie?: string, init?: RequestInit) => {
+    const response = await fetch(`http://${host}${route}`, {
       ...init, headers: { ...(cookie ? { cookie } : {}), ...init?.headers }, redirect: "manual",
     });
+    // Espera también el final del cuerpo en las peticiones que comprueban solo el estado.
+    await response.clone().arrayBuffer();
+    return response;
+  };
   const redirect = (response: Response) => {
     const location = response.headers.get("location");
     assert(location);
@@ -142,6 +148,11 @@ test("tablero y premios privados, revocación, apertura a medianoche y aislamien
   }
   assert.equal(blobReads, 0);
   const cookie = await sessionCookie(invited);
+  assert.equal(redirect(await request("/acceso", cookie)).pathname, "/");
+  assert.equal(redirect(await request("/acceso?volver=%2Ftarjetas%2F1", cookie)).pathname, "/tarjetas/1");
+  const unavailableAccess = await request("/acceso?aviso=no-disponible", cookie);
+  assert.equal(unavailableAccess.status, 200);
+  assert.doesNotMatch(await unavailableAccess.text(), /Iniciar sesión con Google|Cerrar sesión/);
   const board = await request("/", cookie);
   assert.equal(board.status, 200);
   assert.match(board.headers.get("cache-control") ?? "", /no-store/);
@@ -206,6 +217,11 @@ test("tablero y premios privados, revocación, apertura a medianoche y aislamien
   form.set(logoutAction, "");
   const logout = await request("/", cookie, { method: "POST", headers: { origin }, body: form });
   assert.equal(redirect(logout).pathname, "/acceso");
+  const accessAfterLogout = await request("/acceso", cookie);
+  assert.equal(accessAfterLogout.status, 200);
+  const accessHtml = await accessAfterLogout.text();
+  assert.match(accessHtml, /Iniciar sesión con Google/);
+  assert.doesNotMatch(accessHtml, /Cerrar sesión/);
   assert.match(logout.headers.getSetCookie().join("\n"), /__Host-adviento-sesion=;.*Max-Age=0/);
   assert.equal(redirect(await request("/", cookie)).pathname, "/acceso");
   assert.equal((await request(imagePath, cookie)).status, 404);
@@ -215,6 +231,7 @@ test("tablero y premios privados, revocación, apertura a medianoche y aislamien
   process.env.ADVENT_CALENDARS_JSON = JSON.stringify([{ ...renamed, year: 2026 }]);
   const midnightCookie = await sessionCookie(invited);
   const beforeMidnight = await (await request("/", midnightCookie)).text();
+  assert.doesNotMatch(beforeMidnight, /Abrir la tarjeta de hoy/);
   const cardHref = beforeMidnight.match(/id="tarjeta-1"[^>]+href="([^"]+)"/)?.[1];
   assert.equal(cardHref, "/?tarjeta=1#aviso-tarjeta");
   const notice = await (await request(cardHref, midnightCookie)).text();
@@ -223,6 +240,9 @@ test("tablero y premios privados, revocación, apertura a medianoche y aislamien
   assert.equal((await request(imagePath, midnightCookie)).status, 404);
 
   t.mock.timers.tick(1000);
+  const todayBoard = await (await request("/", midnightCookie)).text();
+  assert.doesNotMatch(todayBoard, /Abrir la tarjeta de hoy/);
+  assert.match(todayBoard, /id="tarjeta-1"[^>]+aria-current="date"/);
   const afterMidnight = await request(cardHref, midnightCookie);
   assert.equal(redirect(afterMidnight).pathname, "/tarjetas/1");
   assert.equal((await request("/tarjetas/1", midnightCookie)).status, 200);
@@ -250,6 +270,19 @@ test("tablero y premios privados, revocación, apertura a medianoche y aislamien
   assert(!otherBoard.includes(renamed.name));
   assert(otherBoard.includes(`href="${otherPath}/tarjetas/1"`));
   assert.deepEqual(orderFrom(otherBoard), orderFrom(primaryBoard));
+  assert.match(otherBoard, /data-theme="noche-de-invierno"/);
+  assert(otherBoard.includes(`src="${otherPath}/portada"`));
+  assert(otherBoard.includes(other.appearance.cover.alt));
+  const cover = await request(`${otherPath}/portada`, otherCookie);
+  assert.equal(cover.status, 200);
+  assert.match(cover.headers.get("cache-control") ?? "", /private, no-store/);
+  assert.deepEqual(Buffer.from(await cover.arrayBuffer()), imageBytes);
+  assert.equal(lastBlobPath, `/covers/${other.id}/${other.appearance.cover.file}`);
+  const readsAfterCover = blobReads;
+  for (const rejected of [undefined, primaryCookie]) {
+    assert.equal((await request(`${otherPath}/portada`, rejected)).status, 404);
+  }
+  assert.equal(blobReads, readsAfterCover);
 
   const otherDetail = await (await request(`${otherPath}/tarjetas/1`, otherCookie)).text();
   assert(otherDetail.includes(otherPrize.title));

@@ -32,6 +32,6 @@ export function getCalendarDays(year: number, now: Date) {
 
   return boardOrder.map((number) => {
     const opensOn = `${year}-12-${String(number).padStart(2, "0")}`;
-    return { day: number, opensOn, isUnlocked: today >= opensOn };
+    return { day: number, opensOn, isUnlocked: today >= opensOn, isToday: today === opensOn };
   });
 }
